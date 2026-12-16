@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+data/raw/
+*.pth
+*.ckpt
+*.zip
+.claude/
+.playwright-mcp/
+.taste-skill/
+.env

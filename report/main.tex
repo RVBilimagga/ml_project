@@ -1,0 +1,1181 @@
+% =====================================================================
+%  Tiny Defect Detection on Printed Circuit Boards
+%  Project report (Minor Degree in Machine Learning, NITK Surathkal)
+%  Build:  cd report && latexmk -pdf main.tex
+%  Figures and numbers come from torch_fpn/analyze.py (report/figures, report/analysis.json)
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------- details to edit
+\newcommand{\ProjectTitle}{Tiny Defect Detection on Printed Circuit Boards using a Feature Pyramid Faster R-CNN}
+\newcommand{\StudentsInline}{Rishith Venu Bilimagga (241CS146), Navadeep Sai K (241CS239) and Marwin Francis
+Kaitharath (241CS134)}
+\newcommand{\GuideName}{Dr. Suresan Pareth}
+\newcommand{\DegreeName}{Minor Degree in Machine Learning}
+\newcommand{\Department}{Department of Information Technology}
+\newcommand{\College}{National Institute of Technology Karnataka, Surathkal}
+\newcommand{\AcademicYear}{2026--2027}
+\newcommand{\SubmitDate}{\today}
+
+% ---------------------------------------------------------------- packages
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,multirow}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\setlist{itemsep=1pt,topsep=3pt}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{headblue}{HTML}{1F3D6B}
+\definecolor{accent}{HTML}{E8792B}
+
+% headings: "1. Introduction", black, as in the department's sample report
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{\thechapter.}{0.5em}{}
+\titleformat{name=\chapter,numberless}[hang]{\normalfont\huge\bfseries}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{16pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.9em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\lstset{basicstyle=\ttfamily\footnotesize, frame=single, rulecolor=\color{black!20}, breaklines=true,
+  showstringspaces=false, columns=fullflexible, upquote=true}
+
+\newcommand{\cls}[1]{\textit{#1}}
+\graphicspath{{figures/}}
+\setlength{\parskip}{3pt}
+
+\begin{document}
+
+% =====================================================================
+%  Title page
+% =====================================================================
+\begin{titlepage}
+\centering
+\vspace*{-0.8cm}
+{\LARGE\bfseries \MakeUppercase{\ProjectTitle}\par}
+\vspace{1.2cm}
+{\large A Project Report submitted in partial fulfilment of the requirements for the award of the degree of\par}
+\vspace{0.5cm}
+{\Large\bfseries \DegreeName\par}
+\vspace{1.0cm}
+{\large Submitted by\par}
+\vspace{0.4cm}
+{\Large\bfseries Rishith Venu Bilimagga (241CS146)\par}
+{\Large\bfseries Navadeep Sai K (241CS239)\par}
+{\Large\bfseries Marwin Francis Kaitharath (241CS134)\par}
+\vspace{0.9cm}
+{\large Under the guidance of\par}
+\vspace{0.4cm}
+{\Large\bfseries \GuideName\par}
+\vspace{0.8cm}
+\includegraphics[width=3.2cm]{nitk_logo}\par
+\vfill
+{\Large\bfseries \Department\par}
+\vspace{0.2cm}
+{\Large\bfseries \College\par}
+\vspace{0.3cm}
+{\large Academic Year: \AcademicYear\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% =====================================================================
+%  Certificate, declaration, acknowledgement, abstract
+% =====================================================================
+\chapter*{Certificate}
+\addcontentsline{toc}{chapter}{Certificate}
+This is to certify that the project entitled \textbf{``\ProjectTitle''} is a bona fide work carried out by
+\StudentsInline\ under my supervision and guidance in partial fulfilment of the requirements for the award of the
+degree of \DegreeName.
+
+\vspace{2.5cm}
+\noindent Project Guide \hfill Head of Department
+
+\vspace{2.5cm}
+\noindent Date: \SubmitDate \hfill Place: NITK Surathkal
+
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+We hereby declare that the project entitled \textbf{``\ProjectTitle''} is our original work carried out under the
+guidance of \GuideName. This work has not been submitted elsewhere for the award of any degree or diploma, except
+where acknowledged in the report. The dataset, the published TDD-Net design and all third-party software used in
+this work are credited in the References.
+
+\vspace{2.5cm}
+\noindent Place: NITK Surathkal \hfill Signature of Students\\
+Date: \SubmitDate
+
+\vspace{1.5cm}
+\noindent\begin{tabular}{@{}l@{\hspace{3cm}}l@{}}
+Rishith Venu Bilimagga (241CS146) & \rule{4.5cm}{0.4pt} \\[0.9cm]
+Navadeep Sai K (241CS239) & \rule{4.5cm}{0.4pt} \\[0.9cm]
+Marwin Francis Kaitharath (241CS134) & \rule{4.5cm}{0.4pt}
+\end{tabular}
+
+\chapter*{Acknowledgement}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+We express our sincere gratitude to our project guide, \GuideName, for the guidance and feedback provided
+throughout this work, and to the Head of the Department, the faculty members and the institution for their support
+and encouragement. We also thank the authors of TDD-Net and the Open Lab on Human-Robot Interaction at Peking
+University for publishing the PCB defect dataset, and the maintainers of PyTorch and torchvision, whose open-source
+tools made this work possible.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Automated optical inspection of bare printed circuit boards (PCBs) must find defects that are only a few pixels
+across in a high-resolution photograph. This project builds and evaluates a deep-learning detector for six classes
+of PCB defect: \cls{missing hole}, \cls{mouse bite}, \cls{open circuit}, \cls{short}, \cls{spur} and
+\cls{spurious copper}. The starting point was TDD-Net, a published tiny-defect detector built on a feature pyramid
+network (FPN) and Faster R-CNN. Its reference implementation depends on TensorFlow~1 and \texttt{tf.contrib} and
+could not run on the available hardware (an NVIDIA RTX~4050 laptop GPU under Windows), so the design was
+re-implemented in PyTorch on top of torchvision's Faster R-CNN ResNet-50 FPN~v2, initialised from COCO weights,
+with smaller anchors (8--128 pixels) and a seven-way classification head.
+
+The model was trained for twelve epochs on 8,534 augmented 600$\times$600 crops from the public VOC\_PCB dataset
+and evaluated on the dataset's 2,134-crop test split containing 4,349 annotated defects. It reaches a mean average
+precision of \textbf{0.995 at IoU~0.5} and \textbf{0.598 averaged over IoU 0.5--0.95}, with precision 0.984 and recall
+0.996 at a score threshold of 0.5, at 42.4~ms per crop. Training took 2~h~32~min and used 2.4~GB of GPU memory.
+
+Beyond the headline numbers, the report analyses the data and the errors in depth: a class-level confusion matrix
+shows only one inter-class confusion among 4,349 defects; most of the 72 false positives are \cls{short} and
+\cls{spur} detections on benign copper features; and the steep fall of average precision above IoU~0.75 is traced
+to box localisation, not recognition. The analysis also exposes two limitations that a careful reader should weigh:
+every test crop's source photograph also appears in the training set, so the test score is optimistic for unseen
+boards, and the smaller anchors, although inherited from TDD-Net's design rationale, cover the ground-truth boxes
+less tightly than torchvision's defaults. Both are discussed with concrete proposals for future work.
+
+\vspace{6pt}
+\noindent\textbf{Keywords:} Machine Learning, Object Detection, PCB Inspection, Faster R-CNN, Feature Pyramid
+Network, Transfer Learning, Data Preprocessing, Model Training, Performance Evaluation.
+
+% =====================================================================
+%  Lists
+% =====================================================================
+\tableofcontents
+\listoffigures
+\listoftables
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+% =====================================================================
+\chapter{Introduction}
+% =====================================================================
+
+\section{Background and Motivation}
+Every bare printed circuit board (PCB) is inspected before components are placed, because one fault in the copper
+pattern, such as a broken trace or a sliver of copper bridging two traces, can make the assembled product fail, and
+finding it after assembly costs far more. Classical automatic optical inspection (AOI) compares the board with a golden
+template or checks design rules~\cite{moganti1996}. It needs precise registration and hand-tuned thresholds, and raises
+false alarms under lighting changes and harmless etching variation. A learned object detector instead learns what a defect
+looks like from annotated examples and tolerates such variation.
+
+The difficulty is scale. In the dataset used here the median defect is about 28 pixels across in a 600$\times$600 crop,
+and 68\% of defects are smaller than $32\times32$ pixels, the COCO definition of a ``small'' object. General-purpose
+detectors lose most of the detail of such objects in their deep layers. TDD-Net~\cite{ding2019tdd} addressed this for PCBs
+by combining a feature pyramid network (FPN)~\cite{lin2017fpn} with Faster R-CNN~\cite{ren2015faster}, resized anchors and
+online hard example mining~\cite{shrivastava2016ohem}. This project rebuilds that idea in a modern framework, trains it on
+consumer hardware, and studies in detail how well it works and where it fails.
+
+\section{Problem Statement}
+Given an RGB image $I \in [0,1]^{3\times600\times600}$ of a section of a bare PCB, output the set of defects
+$\{(b_k, c_k, s_k)\}_{k=1}^{K}$, where $b_k=(x_1,y_1,x_2,y_2)$ is a bounding box in pixels, $c_k$ one of six classes
+(missing hole, mouse bite, open circuit, short, spur, spurious copper) and $s_k\in[0,1]$ a confidence score; an image holds
+one to five defects. A detection is correct when its class is right and its box overlaps a ground-truth box by at least a
+threshold intersection-over-union (IoU). Existing approaches are limited in three ways: template AOI needs an aligned
+reference for every design, generic detectors with default settings are poorly matched to 15--60 pixel objects, and the
+reference TDD-Net code depends on TensorFlow 1.12 and \texttt{tf.contrib}, which no longer exist, so it cannot run on a
+current GPU and software stack.
+
+\section{Aim and Objectives}
+The aim is to build, train and rigorously evaluate a tiny-defect detector for bare PCBs on a single laptop GPU. The
+objectives are to:
+\begin{itemize}
+  \item collect and understand the dataset: classes, sizes, augmentation scheme and split;
+  \item preprocess and validate the data;
+  \item implement a two-stage FPN Faster R-CNN adapted to tiny objects, ported from TensorFlow 1 to PyTorch;
+  \item evaluate it with VOC and COCO-style average precision, precision, recall, a confusion matrix and speed;
+  \item compare operating points and design choices, analyse the errors, and identify the limits of the approach.
+\end{itemize}
+
+\section{Scope of the Project}
+The project covers the full pipeline from annotated images to an evaluated model, plus a report, an explainer web page
+and a slide deck generated from the results. Target users are engineers building bare-board AOI stations and students of
+small-object detection. Operating conditions are those of the dataset: top-down photographs of green bare boards under
+controlled lighting, cut into 600$\times$600 crops. Assembled boards, other board colours, other defect types, real-time
+integration and running the original TensorFlow~1 code are out of scope.
+
+\section{Significance of the Study}
+Practically, a detector that reaches high recall without a golden template simplifies inspection of new designs and
+reduces operator load; at about 42~ms per crop on a laptop GPU a full board can be tiled and checked in seconds.
+Academically, the project is a worked case study in porting a published design, adapting a detector to tiny objects, and
+reading evaluation numbers critically: it shows how a near-perfect headline score can coexist with a data split that
+overstates generalisation and with weak localisation at strict IoU thresholds.
+
+\section{Research Questions}
+\begin{enumerate}[label=\textbf{RQ\arabic*.}, leftmargin=3.2em]
+  \item Can a COCO-pretrained FPN Faster R-CNN, trained briefly on a laptop GPU, match the accuracy reported for TDD-Net?
+  \item How does accuracy depend on the IoU threshold: is the model limited by recognition or by localisation?
+  \item Which classes, sizes and image content cause the remaining errors?
+  \item How should the score threshold be chosen to trade precision against recall?
+  \item How far can the test score be trusted as an estimate of performance on unseen boards?
+\end{enumerate}
+
+% =====================================================================
+\chapter{Literature Review}
+% =====================================================================
+
+\section{Introduction}
+This chapter places learned detectors against classical PCB inspection, reviews the CNN detector families and the
+techniques proposed for small objects, and describes the PCB-specific work behind the dataset and TDD-Net, to identify the
+gap this project addresses.
+
+\section{Existing Approaches}
+\textbf{Classical AOI.} Moganti \emph{et al.}~\cite{moganti1996} divide PCB inspection into referential methods (image
+subtraction or feature matching against a golden board), non-referential design-rule checking, and hybrids. Referential
+methods are precise only with perfect registration; rule-based ones need a rule set per design family.
+
+\textbf{Two-stage detectors.} R-CNN~\cite{girshick2014rcnn} classified region proposals with a CNN; Fast
+R-CNN~\cite{girshick2015fast} pooled region features from one shared feature map; Faster R-CNN~\cite{ren2015faster}
+generated the proposals with a \emph{region proposal network} (RPN) that scores reference boxes (\emph{anchors}) at every
+feature-map position. Mask R-CNN~\cite{he2017mask} introduced \emph{RoIAlign}, which samples region features by bilinear
+interpolation instead of rounding, important for tiny regions. Cascade R-CNN~\cite{cai2018cascade} showed that a head
+trained at IoU~0.5 yields loosely localised boxes and that heads trained at increasing IoU fix this.
+
+\textbf{One-stage detectors.} YOLO~\cite{redmon2016yolo} and SSD~\cite{liu2016ssd} predict boxes directly on dense grids;
+they are faster but were originally weaker on small objects. RetinaNet~\cite{lin2017focal} narrowed the gap with the focal
+loss, and EfficientDet~\cite{tan2020efficientdet} scales backbone, feature network and resolution jointly.
+
+\textbf{Multi-scale features.} A ResNet's last stage has stride 32, so a 20-pixel defect covers less than one cell. The
+FPN~\cite{lin2017fpn} adds a top-down pathway with lateral connections so that every level, down to stride 4, carries
+strong semantics, and pools each region from the level that matches its size.
+
+\textbf{Backbones and training.} Residual networks~\cite{he2016resnet} are the standard backbone, almost always pretrained
+on ImageNet or COCO~\cite{lin2014coco}. Li \emph{et al.}~\cite{li2021benchmarking} produced the improved ``v2'' Faster
+R-CNN ResNet-50 FPN recipe used in torchvision. OHEM~\cite{shrivastava2016ohem}, learning-rate
+warm-up~\cite{goyal2017accurate} and mixed precision~\cite{micikevicius2018mixed} are common training aids.
+
+\textbf{PCB defect detection.} Huang and Wei~\cite{huang2019pcb} published a dataset of six defect types added digitally
+to photographs of real boards. Ding \emph{et al.}~\cite{ding2019tdd} augmented it into the 10,668-crop set used here and
+proposed TDD-Net: ResNet-101 with an FPN, anchors re-designed for the defect sizes, and OHEM, reporting 98.90\% mAP. Its
+implementation uses TensorFlow 1.12, \texttt{tf.contrib.slim} and custom Python/Cython graph operations.
+
+\section{Comparison of Existing Studies}
+Table~\ref{tab:litcompare} compares the approaches qualitatively; published numbers come from different datasets and splits
+and are not directly comparable. All deep detectors share the evaluation protocol of per-class average precision at a fixed
+IoU, and PCB studies typically report only the lenient IoU~0.5.
+
+\begin{table}[H]
+\centering
+\caption{Qualitative comparison of approaches relevant to tiny PCB defect detection.}
+\label{tab:litcompare}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.3cm}XX@{}}
+\toprule
+Approach & Strengths & Weaknesses for tiny PCB defects \\
+\midrule
+Template AOI~\cite{moganti1996} & precise with perfect registration; no training data & golden board per design; alignment and lighting sensitive \\
+Faster R-CNN~\cite{ren2015faster} & accurate; learned proposals & one coarse feature map loses small objects \\
+FPN~\cite{lin2017fpn} & high-resolution semantic features & more memory and computation \\
+YOLO / SSD~\cite{redmon2016yolo,liu2016ssd} & fast & early versions weak on small objects \\
+Cascade R-CNN~\cite{cai2018cascade} & tight boxes at high IoU & extra heads add time \\
+TDD-Net~\cite{ding2019tdd} & built for tiny PCB defects; 98.90\% mAP reported & code tied to TensorFlow 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Limitations of Existing Approaches}
+\begin{itemize}
+  \item \textbf{Reproducibility:} TDD-Net cannot run as published on current hardware, and no re-implementation exists.
+  \item \textbf{Lenient evaluation:} AP at IoU~0.5 alone hides localisation quality, which matters for 20-pixel boxes.
+  \item \textbf{Leakage risk:} the dataset holds several crops, rotations and lighting variants of each photograph; a
+        crop-level split can put the same scene on both sides.
+  \item \textbf{Synthetic defects:} digitally added defects may not represent real manufacturing faults.
+\end{itemize}
+
+\section{Research Gap}
+It is known that FPN detectors score very highly at IoU~0.5 on this dataset, but not how they fail, how tight their boxes
+are, or how much the score depends on the split, and there is no runnable modern implementation of the TDD-Net design.
+
+\section{Proposed Contribution}
+\begin{enumerate}
+  \item A PyTorch re-implementation of the TDD-Net idea that trains on a 6~GB laptop GPU in about 2.5 hours, with a scripted
+        train--evaluate--report pipeline.
+  \item An evaluation beyond IoU~0.5: AP at ten IoU thresholds, a confusion matrix, a score sweep, recall by size and the
+        localisation accuracy of correct detections.
+  \item A critical analysis of the split (all 655 test photographs also occur in training) and of the anchor design.
+  \item A report, an explainer web page and a slide deck generated from the same result files.
+\end{enumerate}
+
+% =====================================================================
+\chapter{Dataset and Methodology}
+% =====================================================================
+
+\section{Dataset Description}
+The project uses the augmented PCB defect dataset of TDD-Net~\cite{ding2019tdd,huang2019pcb}, released by the Open Lab on
+Human-Robot Interaction, Peking University, in Pascal VOC format (Table~\ref{tab:dataset}). Each image has an XML file with
+one \texttt{<object>} per defect giving its class and integer box corners. File names encode provenance: for example the file
+\begin{center}\texttt{rotation\_270\_light\_04\_spur\_06\_2\_600}\end{center}
+is crop 2 of photograph 06 of board 04 in the spur series, rotated 270$^\circ$ with a lighting change. This makes every crop traceable to its source photograph (Section~\ref{sec:split}).
+
+\begin{table}[H]
+\centering
+\caption{Summary of the VOC\_PCB dataset.}
+\label{tab:dataset}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Property & Value \\
+\midrule
+Images & 10,668 RGB crops, 600 $\times$ 600 px, from 691 photographs of 10 boards \\
+Variants & 4 per base crop: \texttt{light}, \texttt{l\_light}, \texttt{rotation\_90\_light}, \texttt{rotation\_270\_light} \\
+Annotations & 21,664 boxes, 6 classes, 1--5 per image (mean 2.03) \\
+Official split & trainval 8,534 (train 5,120 + val 3,414), test 2,134 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Feature Description}
+The input feature is the raw pixel array, scaled to $[0,1]$ and normalised inside the model with the ImageNet channel
+means and standard deviations; all higher-level features are learned by the backbone. The target for each image is a
+variable-length set of (box, class) pairs over the six classes of Table~\ref{tab:classes}, shown in Figure~\ref{fig:samples}.
+
+\begin{table}[H]
+\centering
+\caption{The six defect classes. Label 0 is background.}
+\label{tab:classes}
+\small
+\begin{tabularx}{\textwidth}{@{}clX@{}}
+\toprule
+Label & Class & Description \\
+\midrule
+1 & missing hole & a drilled or plated hole is absent; the pad is solid copper \\
+2 & mouse bite & an irregular notch eaten into a trace edge \\
+3 & open circuit & a trace is broken, leaving a gap \\
+4 & short & an unwanted copper bridge between two conductors \\
+5 & spur & a thin copper protrusion from a trace edge \\
+6 & spurious copper & an isolated stray blob of copper \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{class_samples}
+\caption[One example of each defect class]{A 120$\times$120 pixel neighbourhood around one ground-truth defect of each
+class (dashed box), taken from \texttt{light} crops.}
+\label{fig:samples}
+\end{figure}
+
+\section{Exploratory Data Analysis}
+\textbf{Class balance.} Classes are well balanced (Figure~\ref{fig:classdist}): 2,802--3,000 boxes per class in training
+and 660--803 in testing (4,349 test boxes), so no re-weighting is needed.
+
+\textbf{Defects per image.} Every image has at least one defect and all defects in an image share one class: 37\% of
+images have one defect, 35\% two, 18\% three, 8\% four and 2\% five. There are no defect-free images.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{class_distribution}
+\caption{Bounding boxes per class in the training (trainval) and test splits.}
+\label{fig:classdist}
+\end{figure}
+
+\textbf{Defect size.} Measuring size as $\sqrt{wh}$, the median defect is 27.9~px, the 5th and 95th percentiles 18.0 and
+44.7~px, and 68.1\% of boxes are below $32^2$~px in area (Table~\ref{tab:sizes}, Figure~\ref{fig:boxsizes}). Open circuits
+are smallest (median 21.0~px) and shorts largest (34.0~px, up to 94.5~px). Boxes are almost square (median aspect ratio
+1.00 for every class), partly because the rotated variants swap width and height.
+
+\begin{table}[H]
+\centering
+\caption{Defect size $\sqrt{wh}$ per class over all 21,664 boxes (pixels).}
+\label{tab:sizes}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Class & Boxes & Median & 5th pct. & 95th pct. & Max \\
+\midrule
+missing hole & 3,612 & 27.5 & 19.8 & 43.5 & 64.8 \\
+mouse bite & 3,684 & 25.7 & 19.1 & 37.5 & 45.0 \\
+open circuit & 3,548 & 21.0 & 15.0 & 32.5 & 43.0 \\
+short & 3,508 & 34.0 & 22.9 & 57.4 & 94.5 \\
+spur & 3,636 & 29.7 & 21.8 & 43.6 & 54.7 \\
+spurious copper & 3,676 & 30.7 & 21.0 & 44.2 & 78.0 \\
+\midrule
+all & 21,664 & 27.9 & 18.0 & 44.7 & 94.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{box_sizes}
+\caption[Defect size distribution per class]{Defect size per class: histogram (left) and box plot with the box spanning
+the 25th--75th and the whiskers the 5th--95th percentiles (right). Dashed lines mark the anchor sizes 8, 16, 32 and 64~px.}
+\label{fig:boxsizes}
+\end{figure}
+
+\section{Data Preprocessing}
+\begin{itemize}
+  \item \textbf{Missing values:} every image has an annotation and vice versa.
+  \item \textbf{Duplicates:} none byte-identical; the four variants of a crop are near-duplicates by design and are kept,
+        but their effect on the split is analysed (Section~\ref{sec:split}).
+  \item \textbf{Invalid values:} \texttt{parse\_xml} lower-cases class names, ignores unknown classes and drops boxes with
+        $x_2\le x_1$ or $y_2\le y_1$; all 21,664 boxes passed.
+  \item \textbf{Encoding:} classes map to integers 1--6 in the original label-map order; 0 is background.
+  \item \textbf{Scaling:} pixels are scaled to $[0,1]$ and normalised with ImageNet statistics to match the pretrained
+        backbone (TDD-Net used a PCB-specific mean). Crops are kept at 600~px and padded to 608 for the stride-32 backbone.
+  \item \textbf{Outliers:} none removed; the largest and smallest boxes are genuine defects.
+\end{itemize}
+
+\section{Feature Engineering}
+In detection, feature engineering is architectural. The FPN constructs a stride-4 feature map (P2) with high-level
+semantics, which does nearly all the work for these defects (Section~\ref{sec:levels}). The anchor sizes were reduced from
+torchvision's 32--512~px to 8--128~px, following TDD-Net's rationale; Section~\ref{sec:anchorcov} measures the effect.
+During training each image is flipped horizontally and vertically, each with probability 0.5, which together with the
+dataset's rotations gives all eight symmetries of the square.
+
+\section{Dataset Splitting}\label{sec:split}
+The official split files were used: \texttt{trainval.txt} (8,534 crops) for training and \texttt{test.txt} (2,134, 20\%)
+for a single final evaluation. Because no hyperparameter search was run, the validation part was merged into training.
+Tracing crops to their photographs shows the split was made per crop, not per photograph: training crops come from 691
+photographs, test crops from 655, and \textbf{all 655 test photographs also appear in training} as other crops, rotations or
+lighting variants. The test set therefore measures recognition of new views of familiar boards and its scores are an upper
+bound for unseen boards.
+
+\section{Proposed Methodology}
+The workflow is shown in Figure~\ref{fig:workflow}; every stage is a script in \texttt{torch\_fpn/}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 0.45cm, every node/.style={font=\small},
+  box/.style={draw=headblue, rounded corners=3pt, fill=headblue!6, minimum width=3.1cm, minimum height=0.95cm, align=center},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, headblue}]
+\node[box] (a) {Download\\VOC\_PCB};
+\node[box, right=of a] (b) {Parse XML,\\validate boxes};
+\node[box, right=of b] (c) {Official split\\8,534 / 2,134};
+\node[box, below=of c] (d) {Build model\\FPN Faster R-CNN};
+\node[box, left=of d] (e) {Train 12 epochs\\SGD + AMP};
+\node[box, left=of e] (f) {Inference on\\test split};
+\node[box, below=of f] (g) {VOC / COCO AP,\\P, R, F1};
+\node[box, right=of g] (h) {Error analysis,\\confusion matrix};
+\node[box, right=of h] (i) {Report, web page,\\slide deck};
+\draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d); \draw[arr] (d) -- (e); \draw[arr] (e) -- (f);
+\draw[arr] (f) -- (g); \draw[arr] (g) -- (h); \draw[arr] (h) -- (i);
+\end{tikzpicture}
+\caption{End-to-end workflow of the project.}
+\label{fig:workflow}
+\end{figure}
+
+\section{Experimental Setup}
+All experiments ran on one laptop (Table~\ref{tab:env}); training parameters are given in Table~\ref{tab:hyper}.
+
+\begin{table}[H]
+\centering
+\caption{Hardware and software environment.}
+\label{tab:env}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Component & Version \\
+\midrule
+GPU and OS & NVIDIA GeForce RTX 4050 Laptop GPU (6 GB), Windows 11 \\
+Language and framework & Python 3.11.9, PyTorch 2.11.0 (CUDA 12.8, cuDNN 9.19), torchvision 0.26.0 \\
+Other libraries & NumPy 2.3.5, Pillow 12.1.1, OpenCV 4.13.0, Matplotlib 3.10.8 \\
+Random seeds & \texttt{torch.manual\_seed(0)}, \texttt{random.seed(0)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\chapter{Model Development}
+% =====================================================================
+
+\section{Introduction}
+The detector follows TDD-Net in its essentials (feature pyramid, Faster R-CNN, anchors resized for tiny objects) but
+replaces the TensorFlow~1 code with torchvision's maintained components. This chapter justifies the choice, gives the
+mathematics, and describes the architecture, training and implementation.
+
+\section{Algorithm Selection}
+One-stage detectors (YOLO, SSD, RetinaNet) are fast, but in standard configurations trail two-stage detectors on very
+small objects. A two-stage detector with a single stride-16 feature map leaves a 20-pixel defect only one or two cells. A
+two-stage detector with a feature pyramid pools regions from a stride-4 map with strong semantics. The FPN Faster R-CNN was
+chosen because it is TDD-Net's architecture, the strongest standard family for small objects, available in torchvision with
+COCO weights in an improved ``v2'' recipe~\cite{li2021benchmarking}, and fits in 6~GB at batch size 4. ResNet-50 replaces
+TDD-Net's ResNet-101 to fit the laptop's time and memory budget, with COCO pretraining compensating.
+
+\section{Mathematical Foundations}
+\textbf{IoU.} For boxes $A,B$: $\mathrm{IoU}(A,B)=|A\cap B|/(|A|+|B|-|A\cap B|)$. For a $20\times20$ box shifted by $d$
+pixels, $\mathrm{IoU}=20(20-d)/(800-20(20-d))$, which is 0.739 for $d=3$: a few pixels decide whether a tiny box passes a
+strict threshold.
+
+\textbf{Box parametrisation.} Following~\cite{ren2015faster}, a box $(x,y,w,h)$ is encoded relative to an anchor
+$(x_a,y_a,w_a,h_a)$ as
+\begin{equation}
+t_x=\frac{x-x_a}{w_a},\quad t_y=\frac{y-y_a}{h_a},\quad t_w=\log\frac{w}{w_a},\quad t_h=\log\frac{h}{h_a}.
+\end{equation}
+Pyramid level $\ell\in\{2,\dots,6\}$ has anchor size $s_\ell\in\{8,16,32,64,128\}$ and ratios $r\in\{0.5,1,2\}$, with
+$w_a=s_\ell/\sqrt r$, $h_a=s_\ell\sqrt r$.
+
+\textbf{Losses.} An anchor is positive if its IoU with a ground-truth box is at least 0.7 (or it is that box's best anchor),
+negative below 0.3; 256 anchors per image are sampled. Proposals are positive at IoU $\ge0.5$; 512 per image are sampled
+with up to 25\% positive. With $p_i$ the objectness, $q_{j}$ the class probabilities and $u_j$ the true class of proposal
+$j$, training minimises
+\begin{equation}
+L=\underbrace{\tfrac{1}{N_a}\textstyle\sum_i \mathrm{BCE}(p_i,p_i^*)}_{\text{objectness}}
++\underbrace{\tfrac{1}{N_a}\textstyle\sum_i p_i^*\,\ell_1^{\beta}(\hat t_i-t_i^*)}_{\text{RPN box}}
+-\underbrace{\tfrac{1}{N_r}\textstyle\sum_j \log q_{j,u_j}}_{\text{classifier}}
++\underbrace{\tfrac{1}{N_r}\textstyle\sum_j [u_j\ge1]\,\ell_1^{\beta}(\hat t_j^{u_j}-t_j^*)}_{\text{head box}},
+\end{equation}
+where $\ell_1^{\beta}$ is the smooth-$L_1$ loss with $\beta=1/9$.
+
+\textbf{Level assignment.}\label{sec:levels} A region of size $w\times h$ is pooled from level
+$k=\lfloor 4+\log_2(\sqrt{wh}/224)\rfloor$, clamped to $\{2,\dots,5\}$~\cite{lin2017fpn}. For the median defect ($\approx$28~px),
+$k=1$ is clamped to 2, and even the largest defect (94.5~px) gives $k=2$: practically every region is pooled from the stride-4 level P2,
+which receives the coarser levels' semantics through the top-down pathway. RoIAlign~\cite{he2017mask} then samples a
+$7\times7$ grid by bilinear interpolation, so no rounding error is added to a box only seven feature cells wide.
+
+\textbf{Optimisation.} SGD with momentum $\mu=0.9$ and weight decay $\lambda=10^{-4}$:
+$v_{t+1}=\mu v_t+\nabla L(\theta_t)+\lambda\theta_t$, $\theta_{t+1}=\theta_t-\eta_t v_{t+1}$. With $E=2{,}134$ iterations per
+epoch, $\eta_t=0.01\cdot0.1^{\,|\{m\in\{8,11\}:\lfloor t/E\rfloor\ge m\}|}$, multiplied during the first 500 iterations by a
+linear warm-up factor rising from 0.001 to 1.
+
+\section{Model Architecture}
+Figure~\ref{fig:arch} shows the model and Table~\ref{tab:arch} its parameters. Of 43.28 million parameters, 43.06 million are
+trained; the first convolution and first residual stage stay frozen. At inference, proposals are reduced by NMS at IoU 0.7
+to 1,000, each is classified and refined by the box head, scores below 0.05 are dropped, per-class NMS at IoU 0.5 removes
+duplicates, and at most 100 detections per image are returned.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small, node distance=0.35cm,
+  blk/.style={draw=headblue, rounded corners=2pt, fill=headblue!6, minimum height=0.8cm, minimum width=2.3cm, align=center},
+  hot/.style={blk, draw=accent, fill=accent!10},
+  arr/.style={-{Stealth[length=2mm]}, thick, headblue!80}]
+\node[blk] (in) {Image\\$3\times608\times608$};
+\node[blk, right=0.6cm of in] (c2) {C2 \scriptsize{(s4)}};
+\node[blk, above=of c2] (c3) {C3 \scriptsize{(s8)}};
+\node[blk, above=of c3] (c4) {C4 \scriptsize{(s16)}};
+\node[blk, above=of c4] (c5) {C5 \scriptsize{(s32)}};
+\node[blk, right=0.9cm of c2] (p2) {P2 $152^2$};
+\node[blk, right=0.9cm of c3] (p3) {P3 $76^2$};
+\node[blk, right=0.9cm of c4] (p4) {P4 $38^2$};
+\node[blk, right=0.9cm of c5] (p5) {P5 $19^2$};
+\node[blk, above=of p5] (p6) {P6 $10^2$};
+\node[hot, right=0.9cm of p4] (rpn) {RPN\\anchors 8--128};
+\node[blk, right=0.9cm of p2] (roi) {RoIAlign\\$7\times7$};
+\node[hot, right=0.6cm of roi] (head) {Box head\\7 classes};
+\node[blk, above=0.5cm of head] (nms) {NMS\\detections};
+\draw[arr] (in) -- (c2); \draw[arr] (c2) -- (c3); \draw[arr] (c3) -- (c4); \draw[arr] (c4) -- (c5);
+\foreach \a/\b in {c2/p2,c3/p3,c4/p4,c5/p5} \draw[arr] (\a) -- (\b);
+\draw[arr] (p5) -- (p4); \draw[arr] (p4) -- (p3); \draw[arr] (p3) -- (p2); \draw[arr] (p5) -- (p6);
+\draw[arr] (p4) -- node[above,font=\scriptsize]{P2--P6} (rpn);
+\draw[arr] (p2) -- (roi); \draw[arr] (rpn) -- node[right,font=\scriptsize]{proposals} (roi);
+\draw[arr] (roi) -- (head); \draw[arr] (head) -- (nms);
+\begin{scope}[on background layer]
+\node[draw=black!25, dashed, rounded corners, fit=(c2)(c5), inner sep=5pt, label={[font=\scriptsize]above:ResNet-50}] {};
+\node[draw=black!25, dashed, rounded corners, fit=(p2)(p6), inner sep=5pt, label={[font=\scriptsize]above:FPN}] {};
+\end{scope}
+\end{tikzpicture}
+\caption[Architecture of the detector]{Architecture of the detector. Orange blocks were changed from the torchvision model;
+feature sizes are for a $608\times608$ padded input.}
+\label{fig:arch}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Parameter count by component.}
+\label{tab:arch}
+\small
+\begin{tabularx}{\textwidth}{@{}lXr@{}}
+\toprule
+Component & Structure & Parameters \\
+\midrule
+Backbone & ResNet-50, stages C2--C5 & 23,508,032 \\
+Feature pyramid & $1\times1$ lateral and $3\times3$ output convolutions, 256 channels, P2--P6 & 3,346,432 \\
+RPN head & two $3\times3$ convolutions; 3 objectness and 12 box outputs per position & 1,184,015 \\
+RoI heads & four $3\times3$ conv + BN layers, FC 12,544$\to$1,024, predictor for 7 classes & 15,243,299 \\
+\midrule
+Total & & 43,281,778 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Model Training}
+The model was trained on the 8,534 trainval images. Each iteration flips the batch at random, computes the four losses under
+float16 autocast, back-propagates the scaled loss, clips the gradient norm to 10, steps the optimiser (skipped on overflow by
+the gradient scaler) and advances the schedule. Only the final predictor starts from scratch, because its output size changes
+from 91 COCO classes to 7. Every epoch logs the mean losses and saves a resumable checkpoint.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{loss_curves}
+\caption[Training losses]{Left: mean of each loss term per epoch (log scale). Right: total loss every 50 iterations with a
+21-point moving average; dashed lines mark the two learning-rate decays.}
+\label{fig:loss}
+\end{figure}
+
+The total loss fell from 0.0912 to 0.0465 (Figure~\ref{fig:loss}, Table~\ref{tab:losses}), with visible drops after both
+learning-rate decays. The RPN objectness loss fell 35-fold and the classifier loss 3.8-fold, but the head's box regression loss
+barely moved (0.0369 to 0.0352) and makes up three quarters of the final loss: box refinement is the hardest part of the task,
+which the evaluation confirms independently. Throughput was a median 2.86 iterations per second; epochs took 717--811~s,
+the whole run 9,143~s (2~h~32~min), and peak GPU memory was 2,401~MB of 6~GB.
+
+\begin{table}[H]
+\centering
+\caption{Mean loss per term in the first and last epoch.}
+\label{tab:losses}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Loss term & Epoch 1 & Epoch 12 & Reduction \\
+\midrule
+RPN objectness & 0.01245 & 0.00036 & 34.8$\times$ \\
+RPN box regression & 0.00362 & 0.00092 & 3.9$\times$ \\
+Head classification & 0.03822 & 0.01005 & 3.8$\times$ \\
+Head box regression & 0.03695 & 0.03521 & 1.05$\times$ \\
+\midrule
+Total & 0.09123 & 0.04654 & 2.0$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Hyperparameter Selection}\label{sec:hyper}
+One run takes 2.5 hours on the only GPU, so no search was performed; each value was taken from an established reference
+(Table~\ref{tab:hyper}). Because nothing was tuned on the test set, the score is not inflated by model selection, but it is
+also not the best the architecture could reach. TDD-Net's 30,000 iterations at learning rate 0.001 were not carried over:
+the higher rate suits a model whose detection head is already COCO-trained.
+
+\begin{table}[H]
+\centering
+\caption{Hyperparameters and the basis for each choice.}
+\label{tab:hyper}
+\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Hyperparameter & Value & Basis \\
+\midrule
+Learning rate & 0.01 & linear scaling of the reference 0.02 for batch 16~\cite{goyal2017accurate} \\
+Batch size & 4 & fits 6 GB comfortably (2.4 GB used) \\
+Epochs & 12 (25,608 iterations) & standard ``1$\times$'' detection schedule \\
+LR decay & $\div10$ after epochs 8 and 11 & same relative milestones as the 1$\times$ schedule \\
+Warm-up & 500 iterations, linear & protects the new predictor early on \\
+Momentum, weight decay & 0.9, $10^{-4}$ & standard for Faster R-CNN; same as TDD-Net \\
+Anchor sizes / ratios & 8--128 px / 0.5, 1, 2 & smaller for tiny defects (TDD-Net used 15--80); ratios kept so pretrained RPN fits \\
+Input size & 600 px & native crop size \\
+Precision, clipping & mixed (AMP), norm 10 & memory and stability \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Implementation Details}
+The pipeline is four Python modules in \texttt{torch\_fpn/} (Appendix~\ref{app:code}). \texttt{common.py} holds the dataset
+and \texttt{build\_model}, which loads \texttt{fasterrcnn\_resnet50\_fpn\_v2}, replaces the anchor generator and installs a
+7-class predictor. \texttt{train.py} implements the loop above with \texttt{torch.amp} and resumable checkpoints.
+\texttt{evaluate.py} implements VOC matching and all-point AP from scratch, with a \texttt{--selftest} that checks hand-built
+cases (perfect detections give AP 1; a false positive ranked above the only true positive gives 0.5; a duplicate detection
+counts as a false positive). \texttt{analyze.py} produces the statistics and figures in this report. Seeds are fixed, but
+\texttt{cudnn.benchmark} and some CUDA kernels are non-deterministic, so repeated runs agree closely but not bit-exactly.
+
+% =====================================================================
+\chapter{Results and Discussion}\label{ch:results}
+% =====================================================================
+
+\section{Introduction}
+The model was evaluated once on the 2,134 test crops (4,349 defects) with batch size 8 in float16. It produced 4,617
+detections with score $\ge0.05$, of which 4,404 scored $\ge0.5$. The experiments answer RQ1--RQ5.
+
+\section{Evaluation Metrics}\label{sec:metrics}
+With TP, FP and FN the correct detections, false alarms and missed defects at a score threshold:
+\begin{equation}
+P=\frac{TP}{TP+FP},\qquad R=\frac{TP}{TP+FN},\qquad F_1=\frac{2PR}{P+R}.
+\end{equation}
+Sorting a class's detections by score traces a precision-recall curve; average precision is the area under its monotone
+envelope, $\mathrm{AP}=\sum_n (r_{n+1}-r_n)\,\max_{\tilde r\ge r_{n+1}} p(\tilde r)$. mAP@0.5 averages AP over classes at IoU
+0.5 (Pascal VOC~\cite{everingham2010voc}); mAP@[.5:.95] also averages over IoU $0.50,0.55,\dots,0.95$ (COCO~\cite{lin2014coco})
+and rewards tight boxes. Speed is GPU time per image after a warm-up batch.
+
+\section{Experimental Results}
+The model reaches \textbf{mAP@0.5 = 0.9948} and \textbf{mAP@[.5:.95] = 0.5983} (Table~\ref{tab:results}). Every class scores
+at least 0.986 at IoU~0.5; at score 0.5 precision is 0.9837, recall 0.9961 and $F_1$ 0.9898. Inference takes 42.4~ms per crop
+(about 24 crops per second). The precision-recall curves (Figure~\ref{fig:pr}) stay near precision 1 until recall approaches 1.
+
+\begin{table}[H]
+\centering
+\caption{Test-set results per class (precision and recall at score 0.5, IoU 0.5).}
+\label{tab:results}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Class & AP@0.5 & AP@[.5:.95] & Precision & Recall & Defects \\
+\midrule
+missing hole & 0.9974 & 0.6248 & 0.9879 & 0.9973 & 739 \\
+mouse bite & 0.9941 & 0.6123 & 0.9853 & 0.9988 & 803 \\
+open circuit & 0.9968 & 0.5679 & 0.9880 & 0.9985 & 660 \\
+short & 0.9862 & 0.5983 & 0.9694 & 0.9873 & 706 \\
+spur & 0.9952 & 0.5960 & 0.9820 & 0.9961 & 765 \\
+spurious copper & 0.9993 & 0.5904 & 0.9897 & 0.9985 & 676 \\
+\midrule
+\textbf{mean / total} & \textbf{0.9948} & \textbf{0.5983} & 0.9837 & 0.9961 & 4,349 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{pr_curves}
+\caption[Precision-recall curves at IoU 0.5]{Precision-recall curves at IoU 0.5, with each class's AP in the legend
+(precision axis starts at 0.8).}
+\label{fig:pr}
+\end{figure}
+
+\textbf{Accuracy across IoU thresholds.} Table~\ref{tab:apiou} shows AP at each threshold. It stays above 0.98 up to IoU 0.6,
+falls to 0.86 at 0.7 and 0.67 at 0.75, and is essentially zero from 0.9. The smallest class, open circuit, degrades fastest
+(0.58 at 0.75) because a fixed pixel error costs more IoU on a smaller box; missing hole, with the clearest boundary, slowest.
+
+\begin{table}[H]
+\centering
+\caption{AP at each IoU threshold.}
+\label{tab:apiou}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Class & .50 & .55 & .60 & .65 & .70 & .75 & .80 & .85 & .90 & .95 \\
+\midrule
+missing hole & .997 & .997 & .991 & .976 & .914 & .736 & .456 & .161 & .019 & .000 \\
+mouse bite & .994 & .990 & .980 & .948 & .891 & .710 & .431 & .158 & .021 & .000 \\
+open circuit & .997 & .995 & .979 & .917 & .779 & .584 & .303 & .113 & .011 & .001 \\
+short & .986 & .986 & .972 & .934 & .862 & .670 & .416 & .142 & .015 & .000 \\
+spur & .995 & .991 & .986 & .941 & .873 & .672 & .381 & .114 & .008 & .000 \\
+spurious copper & .999 & .994 & .983 & .938 & .835 & .647 & .362 & .132 & .014 & .000 \\
+\midrule
+\textbf{mean} & \textbf{.995} & \textbf{.992} & \textbf{.982} & \textbf{.942} & \textbf{.859} & \textbf{.670} & \textbf{.392} & \textbf{.137} & \textbf{.015} & \textbf{.000} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Confusion Matrix}
+At score 0.5, detections in each image are matched in score order to the unmatched ground-truth box of highest IoU,
+ignoring class, if that IoU is at least 0.5. Matched pairs fill (true, predicted) cells; unmatched detections go to the
+background row (false alarms) and unmatched defects to the background column (misses). The matrix (Figure~\ref{fig:cm},
+Table~\ref{tab:cmsummary}) is almost perfectly diagonal: of 4,349 defects, 4,332 are found with the right class,
+\textbf{one} with the wrong class (a spurious copper blob called open circuit) and \textbf{16} are missed; there are
+\textbf{71} detections with no defect. Class-agnostic recall is 0.9963 and class-aware recall 0.9961, so once a defect is
+localised the classifier is effectively perfect: recognition is not the bottleneck (RQ2).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{confusion_matrix}
+\caption[Confusion matrix on the test set]{Confusion matrix on the test set (IoU 0.5, score 0.5). The top row counts false alarms, the left column
+missed defects.}
+\label{fig:cm}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Error counts per class at score 0.5 and IoU 0.5.}
+\label{tab:cmsummary}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Class & Correct & Missed & Wrong class & False alarms \\
+\midrule
+missing hole & 737 & 2 & 0 & 9 \\
+mouse bite & 802 & 1 & 0 & 12 \\
+open circuit & 659 & 1 & 0 & 7 (+1) \\
+short & 697 & 9 & 0 & 22 \\
+spur & 762 & 3 & 0 & 14 \\
+spurious copper & 675 & 0 & 1 & 7 \\
+\midrule
+total & 4,332 & 16 & 1 & 71 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Comparison of Models}
+Only one model was trained, since each run costs 2.5 hours on the only GPU. \textbf{Against TDD-Net}, which reports 98.90\%
+mAP at IoU~0.5, the PyTorch model reaches 99.48\% on the official split. Backbone, pretraining, schedule and possibly the test
+set differ, and the TensorFlow code was not run, so this shows the re-implementation reaches the same level, not that it is
+better (RQ1). \textbf{Across operating points} (Table~\ref{tab:sweep}, Figure~\ref{fig:sweep}), raising the threshold from 0.05
+to 0.5 removes 207 of 279 false alarms for 6 extra misses; above 0.5 the trade-off is flat and misses more than double by
+0.95. Most remaining false alarms score above 0.9, so thresholding cannot remove them. Where an escaped defect costs more
+than a false alarm, a threshold of 0.25--0.5 is a sensible operating point (RQ4).
+
+\begin{table}[H]
+\centering
+\caption{Effect of the score threshold on the whole test set.}
+\label{tab:sweep}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Threshold & Precision & Recall & $F_1$ & False alarms & Missed \\
+\midrule
+0.05 & 0.9396 & 0.9975 & 0.9677 & 279 & 11 \\
+0.25 & 0.9746 & 0.9963 & 0.9853 & 113 & 16 \\
+0.50 & 0.9837 & 0.9961 & 0.9898 & 72 & 17 \\
+0.85 & 0.9879 & 0.9947 & 0.9913 & 53 & 23 \\
+0.95 & 0.9897 & 0.9913 & 0.9905 & 45 & 38 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{score_sweep}
+\caption[Score threshold sweep]{Precision, recall and $F_1$ (left) and error counts (right) against the score threshold.}
+\label{fig:sweep}
+\end{figure}
+
+\section{Interpretation of Results}
+\textbf{Localisation limits accuracy.} Correct detections have a mean IoU of 0.812 with their ground truth; 80.2\% exceed
+0.75 but only 10.8\% exceed 0.9 (Figure~\ref{fig:loc}). Predicted centres are on average only 1.68~px from the true centres
+(95th percentile 3.65~px), so the IoU is lost mainly in box size and boundary placement. Part of this is irreducible:
+hand-drawn boxes around irregular defects have no single correct edge, and one or two pixels of annotation noise caps the
+achievable IoU on a 25-pixel box well below 0.9. This matches the flat head box-regression loss (RQ2).
+
+\textbf{Size matters little for detection.} Recall at IoU 0.5 is 99.4\% for 16--24~px defects, 99.6\% for 24--32~px, 99.7\%
+for 32--48~px and 100\% outside that range: the stride-4 level detects even the smallest defects; size affects strict-IoU
+accuracy more than detection.
+
+\textbf{Shorts are hardest.} Short has the lowest AP, 9 of 16 misses and 22 of 71 false alarms. A short is defined by
+connectivity rather than a local shape, and legitimate narrow copper between pads looks locally similar (RQ3).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{localisation}
+\caption[Localisation accuracy and recall by size]{Left: IoU between each correct detection and its ground-truth box. Right: recall at IoU 0.5 by defect size,
+with the number of defects per size range.}
+\label{fig:loc}
+\end{figure}
+
+\textbf{Anchor coverage.}\label{sec:anchorcov} To test whether the smaller anchors help the RPN, the best IoU between each of
+4,355 training boxes and any anchor was measured for both configurations on the real feature-map sizes (92,355 anchors per
+image in both cases). The result (Table~\ref{tab:anchors}) is counter-intuitive: the default 32-pixel anchors sit on the dense
+stride-4 level and fit the 28-pixel median defect well, while the smaller configuration puts 8- and 16-pixel anchors there and
+moves 32~px to stride 8. Only 10.4\% of defects get an anchor with IoU $\ge0.7$, against 39.1\% with the defaults. Recall stays
+at 99.6\% because the RPN always keeps each object's best anchor as positive, but the change probably did not help and may
+have hurt localisation; an ablation with default anchors is the most important follow-up.
+
+\begin{table}[H]
+\centering
+\caption{Anchor coverage of 4,355 training boxes.}
+\label{tab:anchors}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Anchors & Mean best IoU & $\ge0.7$ & $\ge0.5$ & $<0.3$ \\
+\midrule
+Default 32--512 & 0.628 & 39.1\% & 78.9\% & 3.9\% \\
+Ours 8--128 & 0.571 & 10.4\% & 77.7\% & 0.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Error Analysis}
+Figure~\ref{fig:examples} shows close-ups from twelve test crops: every defect is found, with scores of 0.94--1.00, and boxes overlap
+the ground truth closely, so errors must be found in aggregate. \textbf{Misses} (16) are mostly shorts and are not concentrated
+at small sizes; they arise from boxes just below IoU 0.5 (counted as both a miss and a false alarm) and from adjacent
+same-class defects merged by NMS. \textbf{False alarms} (72) cluster in short (22) and spur (14), classes describing thin copper
+attached to traces, which has benign look-alikes such as necks between pads and trace corners; since defects were added
+digitally, some may be real unannotated imperfections. The single \textbf{misclassification} involves two classes that can both
+look like an isolated copper shape near a trace. Finally, as Cai and Vasconcelos~\cite{cai2018cascade} note, a head trained to
+accept any IoU $\ge0.5$ proposal improves poor boxes but does not make good boxes excellent, which explains the loose boxes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{examples_grid}
+\caption[Model output on twelve test crops]{Close-ups from twelve test crops. Dashed white: ground truth; solid colour:
+predictions at score $\ge0.5$. Below each: score and IoU of the prediction matching the centred defect.}
+\label{fig:examples}
+\end{figure}
+
+\section{Limitations}
+\begin{itemize}
+  \item \textbf{Leaky split:} all 655 test photographs appear in training, so scores overstate performance on new boards.
+  \item \textbf{Synthetic defects and narrow conditions:} digitally added defects, green boards, one scale and lighting setup.
+  \item \textbf{No tuning, ablation or repeats:} one run, one seed, reference hyperparameters, no confidence intervals.
+  \item \textbf{Localisation:} AP collapses above IoU 0.75, so boxes cannot be used to measure defect dimensions.
+  \item \textbf{Computation:} 43 M parameters and 42~ms per crop on a GPU; full boards need tiling, and CPU use is slow.
+\end{itemize}
+
+% =====================================================================
+\chapter{Conclusion and Future Work}\label{ch:conclusion}
+% =====================================================================
+
+\section{Summary of the Project}
+The TDD-Net design, an FPN Faster R-CNN with anchors adapted to tiny objects, was re-implemented in PyTorch because its
+TensorFlow~1 code cannot run on current hardware. A COCO-pretrained torchvision Faster R-CNN ResNet-50 FPN~v2 with 8--128~px
+anchors and a 7-class head was trained for twelve epochs on 8,534 VOC\_PCB crops on a laptop GPU in 2~h~32~min. On 2,134 test
+crops it reached mAP@0.5 of 0.995 and mAP@[.5:.95] of 0.598, with precision 0.984 and recall 0.996 at 42~ms per crop, and the
+data, training, errors and design choices were analysed in detail.
+
+\section{Achievement of Objectives}
+The dataset was characterised, including the shared source photographs (Chapter 3); all boxes were validated and
+normalisation matched to the pretrained backbone; the detector was implemented and trained within 2.4~GB of GPU memory; it was
+evaluated with VOC and COCO AP, precision, recall, $F_1$, a confusion matrix, a score sweep, size and localisation analyses
+and timing. Comparison was only partly achieved: operating points were compared and the result related to TDD-Net's reported
+figure, but no alternative architectures or ablations were trained.
+
+\section{Major Findings}
+\begin{enumerate}
+  \item A pretrained FPN Faster R-CNN reaches 0.995 mAP@0.5 after a short run on consumer hardware, the level reported for
+        TDD-Net (RQ1).
+  \item Recognition is essentially solved (one confusion in 4,333 localised defects); localisation is the limit, with AP
+        falling from 0.98 at IoU 0.6 to 0.67 at 0.75 and near zero at 0.9 (RQ2).
+  \item Errors concentrate in short and spur; defect size barely affects recall (RQ3).
+  \item A score threshold of 0.25--0.5 balances false alarms and misses (RQ4).
+  \item The test score is an upper bound because every test photograph is in training, and the reduced anchors cover the
+        ground truth less well than the defaults (RQ5).
+\end{enumerate}
+
+\section{Limitations}
+The main limitations are the crop-level split, the synthetic defects and narrow imaging conditions, the absence of ablations
+and repeated runs, and weak localisation at strict IoU thresholds (Section~5.8).
+
+\section{Future Work}
+\begin{itemize}
+  \item Re-split by photograph or board (e.g. leave-one-board-out) to measure true generalisation.
+  \item Ablate the anchors: torchvision defaults and anchors fitted to the box-size distribution.
+  \item Improve localisation with a Cascade R-CNN head~\cite{cai2018cascade}, an IoU-based box loss or higher input resolution.
+  \item Test on real manufacturing defects, other board colours, and defect-free boards.
+  \item Compare with a modern one-stage detector, optimise inference (TensorRT, INT8) and add full-board tiling.
+  \item Repeat training with several seeds and report confidence intervals.
+\end{itemize}
+
+% =====================================================================
+%  References
+% =====================================================================
+{\small
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+\setlength{\itemsep}{0pt}
+
+\bibitem{ding2019tdd} R. Ding, L. Dai, G. Li and H. Liu, ``TDD-net: a tiny defect detection network for printed circuit
+boards,'' \emph{CAAI Trans. Intell. Technol.}, vol.~4, no.~2, pp.~110--116, 2019.
+
+\bibitem{huang2019pcb} W. Huang and P. Wei, ``A PCB dataset for defects detection and classification,''
+\emph{arXiv:1901.08204}, 2019.
+
+\bibitem{moganti1996} M. Moganti, F. Ercal, C. H. Dagli and S. Tsunekawa, ``Automatic PCB inspection algorithms: a survey,''
+\emph{Comput. Vis. Image Underst.}, vol.~63, no.~2, pp.~287--313, 1996.
+
+\bibitem{girshick2014rcnn} R. Girshick, J. Donahue, T. Darrell and J. Malik, ``Rich feature hierarchies for accurate object
+detection and semantic segmentation,'' in \emph{Proc. CVPR}, 2014, pp.~580--587.
+
+\bibitem{girshick2015fast} R. Girshick, ``Fast R-CNN,'' in \emph{Proc. ICCV}, 2015, pp.~1440--1448.
+
+\bibitem{ren2015faster} S. Ren, K. He, R. Girshick and J. Sun, ``Faster R-CNN: towards real-time object detection with region
+proposal networks,'' in \emph{Proc. NeurIPS}, 2015, pp.~91--99.
+
+\bibitem{lin2017fpn} T.-Y. Lin, P. Doll\'ar, R. Girshick, K. He, B. Hariharan and S. Belongie, ``Feature pyramid networks
+for object detection,'' in \emph{Proc. CVPR}, 2017, pp.~2117--2125.
+
+\bibitem{he2016resnet} K. He, X. Zhang, S. Ren and J. Sun, ``Deep residual learning for image recognition,'' in
+\emph{Proc. CVPR}, 2016, pp.~770--778.
+
+\bibitem{he2017mask} K. He, G. Gkioxari, P. Doll\'ar and R. Girshick, ``Mask R-CNN,'' in \emph{Proc. ICCV}, 2017,
+pp.~2961--2969.
+
+\bibitem{cai2018cascade} Z. Cai and N. Vasconcelos, ``Cascade R-CNN: delving into high quality object detection,'' in
+\emph{Proc. CVPR}, 2018, pp.~6154--6162.
+
+\bibitem{shrivastava2016ohem} A. Shrivastava, A. Gupta and R. Girshick, ``Training region-based object detectors with online
+hard example mining,'' in \emph{Proc. CVPR}, 2016, pp.~761--769.
+
+\bibitem{redmon2016yolo} J. Redmon, S. Divvala, R. Girshick and A. Farhadi, ``You only look once: unified, real-time object
+detection,'' in \emph{Proc. CVPR}, 2016, pp.~779--788.
+
+\bibitem{liu2016ssd} W. Liu \emph{et al.}, ``SSD: single shot multibox detector,'' in \emph{Proc. ECCV}, 2016, pp.~21--37.
+
+\bibitem{lin2017focal} T.-Y. Lin, P. Goyal, R. Girshick, K. He and P. Doll\'ar, ``Focal loss for dense object detection,''
+in \emph{Proc. ICCV}, 2017, pp.~2980--2988.
+
+\bibitem{tan2020efficientdet} M. Tan, R. Pang and Q. V. Le, ``EfficientDet: scalable and efficient object detection,'' in
+\emph{Proc. CVPR}, 2020, pp.~10781--10790.
+
+\bibitem{li2021benchmarking} Y. Li, S. Xie, X. Chen, P. Doll\'ar, K. He and R. Girshick, ``Benchmarking detection transfer
+learning with vision transformers,'' \emph{arXiv:2111.11429}, 2021.
+
+\bibitem{lin2014coco} T.-Y. Lin \emph{et al.}, ``Microsoft COCO: common objects in context,'' in \emph{Proc. ECCV}, 2014,
+pp.~740--755.
+
+\bibitem{everingham2010voc} M. Everingham, L. Van Gool, C. K. I. Williams, J. Winn and A. Zisserman, ``The PASCAL visual
+object classes (VOC) challenge,'' \emph{Int. J. Comput. Vis.}, vol.~88, no.~2, pp.~303--338, 2010.
+
+\bibitem{goyal2017accurate} P. Goyal \emph{et al.}, ``Accurate, large minibatch SGD: training ImageNet in 1 hour,''
+\emph{arXiv:1706.02677}, 2017.
+
+\bibitem{micikevicius2018mixed} P. Micikevicius \emph{et al.}, ``Mixed precision training,'' in \emph{Proc. ICLR}, 2018.
+
+\bibitem{paszke2019pytorch} A. Paszke \emph{et al.}, ``PyTorch: an imperative style, high-performance deep learning
+library,'' in \emph{Proc. NeurIPS}, 2019, pp.~8024--8035.
+
+\bibitem{fpntf} DetectionTeamUCAS, ``FPN\_Tensorflow,'' \url{https://github.com/DetectionTeamUCAS/FPN_Tensorflow}, accessed
+November 2026.
+
+\end{thebibliography}
+}
+
+% =====================================================================
+%  Appendices
+% =====================================================================
+\appendix
+\renewcommand{\thechapter}{\Alph{chapter}}
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{Appendix \thechapter.}{0.5em}{}
+
+\chapter{Additional Experimental Results}
+
+\begin{table}[H]
+\centering
+\caption{Per-epoch training statistics (from \texttt{train\_log.jsonl}).}
+\label{tab:epochlog}
+\small
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+Epoch & Classifier & Box reg. & Objectness & RPN box & Total & LR & Time (s) \\
+\midrule
+1 & 0.03822 & 0.03695 & 0.01245 & 0.00362 & 0.09123 & 1e-02 & 811 \\
+2 & 0.01993 & 0.05654 & 0.00166 & 0.00200 & 0.08013 & 1e-02 & 717 \\
+3 & 0.01816 & 0.05585 & 0.00107 & 0.00166 & 0.07673 & 1e-02 & 719 \\
+4 & 0.01708 & 0.05464 & 0.00087 & 0.00150 & 0.07410 & 1e-02 & 758 \\
+5 & 0.01601 & 0.05244 & 0.00074 & 0.00138 & 0.07057 & 1e-02 & 751 \\
+6 & 0.01495 & 0.04978 & 0.00068 & 0.00131 & 0.06671 & 1e-02 & 783 \\
+7 & 0.01407 & 0.04763 & 0.00060 & 0.00123 & 0.06352 & 1e-02 & 768 \\
+8 & 0.01320 & 0.04555 & 0.00057 & 0.00117 & 0.06048 & 1e-03 & 746 \\
+9 & 0.01146 & 0.03981 & 0.00041 & 0.00103 & 0.05272 & 1e-03 & 745 \\
+10 & 0.01074 & 0.03781 & 0.00034 & 0.00097 & 0.04986 & 1e-03 & 769 \\
+11 & 0.01034 & 0.03647 & 0.00035 & 0.00095 & 0.04811 & 1e-04 & 801 \\
+12 & 0.01005 & 0.03521 & 0.00036 & 0.00092 & 0.04654 & 1e-04 & 776 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Original TDD-Net configuration~\cite{fpntf} compared with this project.}
+\label{tab:tddcfg}
+\small
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+Setting & TDD-Net (TensorFlow 1) & This project (PyTorch) \\
+\midrule
+Backbone & ResNet-101 (ImageNet) & ResNet-50 FPN v2 (COCO) \\
+Base anchor sizes & 15, 25, 40, 60, 80 & 8, 16, 32, 64, 128 \\
+Pixel normalisation & PCB mean (21.25, 85.94, 28.73) & ImageNet mean and std \\
+Learning rate & 0.001, decay at 10k and 20k iterations & 0.01, decay after epochs 8 and 11 \\
+Iterations & 30,000 & 25,608 (12 epochs, batch 4) \\
+RoI features & 14 $\times$ 14 pooled to 7 $\times$ 7 & RoIAlign 7 $\times$ 7 \\
+Head NMS IoU & 0.3 & 0.5 \\
+Hard example mining & OHEM available & fixed-fraction sampling \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\chapter{Source Code}\label{app:code}
+The code is in \texttt{torch\_fpn/} of the project repository (Table~\ref{tab:files}); \texttt{rishith.md} in the repository
+root links to every major function by line number. From the repository root:
+
+\begin{lstlisting}[language=bash]
+python torch_fpn/train.py --epochs 12     # train (~2.5 h on an RTX 4050 Laptop GPU)
+python torch_fpn/evaluate.py              # metrics.json, pr_curves.json, examples/
+python torch_fpn/evaluate.py --selftest   # check the AP implementation
+python torch_fpn/analyze.py               # figures and analysis.json for this report
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\caption{Source files of the PyTorch pipeline.}
+\label{tab:files}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+File & Contents \\
+\midrule
+\texttt{common.py} & classes, \texttt{split\_ids}, \texttt{parse\_xml}, \texttt{VOCDataset} with flips, \texttt{build\_model} \\
+\texttt{train.py} & SGD with warm-up and step schedule, mixed precision, clipping, logging, resumable checkpoints \\
+\texttt{evaluate.py} & float16 inference, VOC matching, \texttt{voc\_ap}, metrics, example images, \texttt{--selftest} \\
+\texttt{analyze.py} & dataset statistics, confusion matrix, score sweep, size and localisation analysis, figures \\
+\texttt{build\_report.py}, \texttt{build\_deck.py} & explainer web page and slide deck generated from the results \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lstinputlisting[language=Python, firstline=94, lastline=105, numbers=left, numberstyle=\tiny,
+  caption={\texttt{build\_model} in \texttt{torch\_fpn/common.py}: the two changes to the torchvision detector.},
+  label={lst:common}]{../torch_fpn/common.py}
+
+\chapter{Additional Dataset Information}
+Image identifiers follow \texttt{<variant>\_<board>\_<class>\_<photo>\_<crop>\_600}: the augmentation variant, the board
+number (01--10), the defect class shared by all objects in the image, the photograph number, and the crop index.
+Table~\ref{tab:splitvar} gives the composition of each split; all 655 test photographs also occur in trainval.
+
+\begin{table}[H]
+\centering
+\caption{Composition of the training (trainval) and test splits.}
+\label{tab:splitvar}
+\small
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Trainval & Test \\
+\midrule
+\texttt{light} crops & 2,161 & 506 \\
+\texttt{l\_light} crops & 2,121 & 546 \\
+\texttt{rotation\_90} crops & 2,130 & 537 \\
+\texttt{rotation\_270} crops & 2,122 & 545 \\
+Images & 8,534 & 2,134 \\
+Source photographs & 691 & 655 \\
+Images with 1 defect & 3,146 & 774 \\
+\quad 2 defects & 2,985 & 751 \\
+\quad 3 defects & 1,568 & 400 \\
+\quad 4 defects & 680 & 172 \\
+\quad 5 defects & 155 & 37 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Boxes & Trainval & Test \\
+\midrule
+missing hole & 2,873 & 739 \\
+mouse bite & 2,881 & 803 \\
+open circuit & 2,888 & 660 \\
+short & 2,802 & 706 \\
+spur & 2,871 & 765 \\
+spurious copper & 3,000 & 676 \\
+\midrule
+total & 17,315 & 4,349 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\end{document}
